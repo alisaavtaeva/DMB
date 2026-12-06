@@ -21,51 +21,74 @@
             <h1 id="uiName">Солдат</h1>
             <div id="uiPhrase" class="phrase">Любовь стоит того, чтобы ждать! ❤️</div>
         </div>
-        <div class="main-screen">
-            <div class="days-container">
-                <div class="days-big" id="uiDays">0</div>
-                <div class="days-label">дней до дембеля</div>
+
+        <!-- Интерактивный таймер -->
+        <div class="timer-box" onclick="cycleTimerUnit()">
+            <div class="timer-value" id="uiTimerValue">0</div>
+            <div class="timer-label" id="uiTimerLabel">дней осталось</div>
+            <div class="tap-hint">нажми, чтобы изменить</div>
+        </div>
+
+        <!-- Интерактивный прогресс -->
+        <div class="progress-area" onclick="cycleProgressView()">
+            
+            <!-- 1. Линейный прогресс -->
+            <div id="view-linear" class="progress-view active">
+                <div class="progress-container">
+                    <div class="progress-bar" id="uiProgressBar"></div>
+                </div>
+                <div class="percent-text" id="uiPercentText">0%</div>
+            </div>
+
+            <!-- 2. Круговая диаграмма -->
+            <div id="view-circular" class="progress-view">
+                <div class="circular-chart">
+                    <div class="circular-fill" id="uiCircularFill"></div>
+                    <div class="circular-inner">
+                        <span id="uiCircularText">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Сердечко -->
+            <div id="view-heart" class="progress-view">
+                <svg class="heart-svg" viewBox="0 0 24 24">
+                    <path class="heart-bg" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    <path class="heart-fill" id="uiHeartFill" pathLength="100" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+                <div class="percent-text" id="uiHeartText">0%</div>
             </div>
             
-            <div class="progress-container">
-                <div class="progress-bar" id="uiProgress"></div>
-            </div>
-            <div class="percent-text" id="uiPercent">0% пройдено</div>
-
-            <div class="grid-stats">
-                <div class="stat-card"><div class="stat-value" id="uiHours">0</div><div class="stat-label">Часов</div></div>
-                <div class="stat-card"><div class="stat-value" id="uiMinutes">0</div><div class="stat-label">Минут</div></div>
-                <div class="stat-card"><div class="stat-value" id="uiSeconds">0</div><div class="stat-label">Секунд</div></div>
-                <div class="stat-card"><div class="stat-value" id="uiWeeks">0</div><div class="stat-label">Недель</div></div>
-            </div>
+            <div class="tap-hint" style="margin-top: 15px;">нажми, чтобы сменить вид</div>
         </div>
     </div>
 
-    <!-- ЭКРАН 2: ТАЙМЕРЫ -->
-    <div id="tab-timers" class="tab-content">
-        <div class="header"><h1>⏱ Таймеры</h1></div>
-        <h3 class="section-title">Прошло с призыва</h3>
-        <div class="grid-stats" id="elapsedGrid"></div>
-        <h3 class="section-title">Осталось до дембеля</h3>
-        <div class="grid-stats" id="remainingGrid"></div>
-        <h3 class="section-title">Общая информация</h3>
-        <div class="grid-stats" id="totalGrid"></div>
-    </div>
-
-    <!-- ЭКРАН 3: КАЛЕНДАРЬ -->
+    <!-- ЭКРАН 2: КАЛЕНДАРЬ -->
     <div id="tab-calendar" class="tab-content">
         <div class="header"><h1>📅 Календарь</h1></div>
-        <div class="form-group">
-            <label>Дата праздника</label>
+        
+        <!-- Навигация по месяцам -->
+        <div class="calendar-header">
+            <button class="nav-btn" onclick="changeMonth(-1)">◀</button>
+            <h2 id="calendarMonthYear">Май 2026</h2>
+            <button class="nav-btn" onclick="changeMonth(1)">▶</button>
+        </div>
+
+        <!-- Сетка календаря -->
+        <div class="calendar-weekdays">
+            <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+
+        <div class="form-group" style="margin-top: 20px;">
+            <label>Добавить праздник</label>
             <input type="date" id="holidayDate">
-            <label style="margin-top:10px;">Название</label>
-            <input type="text" id="holidayName" placeholder="Например: Присяга">
+            <input type="text" id="holidayName" placeholder="Название" style="margin-top: 10px;">
             <button onclick="addHoliday()">➕ Добавить</button>
         </div>
-        <div id="holidayList"></div>
     </div>
 
-    <!-- ЭКРАН 4: РАСКРАСКА -->
+    <!-- ЭКРАН 3: РАСКРАСКА -->
     <div id="tab-color" class="tab-content">
         <div class="header"><h1>🎨 Раскраска</h1></div>
         <div class="form-group" style="display: flex; gap: 10px;">
@@ -83,23 +106,18 @@
         </div>
     </div>
 
-    <!-- ЭКРАН 5: НАСТРОЙКИ -->
+    <!-- ЭКРАН 4: НАСТРОЙКИ -->
     <div id="tab-settings" class="tab-content">
         <div class="header"><h1>⚙️ Настройки</h1></div>
-        
         <div class="form-group">
             <label>Имя солдата</label>
             <input type="text" id="setName">
-            
             <label style="margin-top:10px;">Дата призыва</label>
             <input type="date" id="setStart">
-            
             <label style="margin-top:10px;">Дата дембеля</label>
             <input type="date" id="setEnd">
-            
             <label style="margin-top:10px;">Заставка (обои)</label>
             <input type="file" id="setWallpaper" accept="image/*">
-            
             <label style="margin-top:10px;">Акцентный цвет</label>
             <select id="setAccent">
                 <option value="#5B8DEF">Синий</option>
@@ -115,7 +133,6 @@
     <!-- НИЖНЕЕ МЕНЮ -->
     <div class="bottom-nav">
         <div class="nav-item active" onclick="switchTab('main', this)"><div class="nav-icon">🏠</div>Главная</div>
-        <div class="nav-item" onclick="switchTab('timers', this)"><div class="nav-icon">⏱</div>Таймеры</div>
         <div class="nav-item" onclick="switchTab('calendar', this)"><div class="nav-icon">📅</div>Календарь</div>
         <div class="nav-item" onclick="switchTab('color', this)"><div class="nav-icon">🎨</div>Раскраска</div>
         <div class="nav-item" onclick="switchTab('settings', this)"><div class="nav-icon">⚙️</div>Настройки</div>
