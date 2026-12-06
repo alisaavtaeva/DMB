@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1E1E2E">
+    <title>Дембельский календарь</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2665/2665037.png">
+</head>
+<body>
+    <div id="bg-layer"></div>
+    <div id="overlay"></div>
+
+    <!-- ЭКРАН 1: ГЛАВНАЯ -->
+    <div id="tab-main" class="tab-content active">
+        <div class="header">
+            <h1 id="uiName">Солдат</h1>
+            <div id="uiPhrase" class="phrase">Любовь стоит того, чтобы ждать! ❤️</div>
+        </div>
+        <div class="main-screen">
+            <div class="days-container">
+                <div class="days-big" id="uiDays">0</div>
+                <div class="days-label">дней до дембеля</div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-bar" id="uiProgress"></div>
+            </div>
+            <div class="percent-text" id="uiPercent">0% пройдено</div>
+
+            <div class="grid-stats">
+                <div class="stat-card"><div class="stat-value" id="uiHours">0</div><div class="stat-label">Часов</div></div>
+                <div class="stat-card"><div class="stat-value" id="uiMinutes">0</div><div class="stat-label">Минут</div></div>
+                <div class="stat-card"><div class="stat-value" id="uiSeconds">0</div><div class="stat-label">Секунд</div></div>
+                <div class="stat-card"><div class="stat-value" id="uiWeeks">0</div><div class="stat-label">Недель</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 2: ТАЙМЕРЫ -->
+    <div id="tab-timers" class="tab-content">
+        <div class="header"><h1>⏱ Таймеры</h1></div>
+        <h3 class="section-title">Прошло с призыва</h3>
+        <div class="grid-stats" id="elapsedGrid"></div>
+        <h3 class="section-title">Осталось до дембеля</h3>
+        <div class="grid-stats" id="remainingGrid"></div>
+        <h3 class="section-title">Общая информация</h3>
+        <div class="grid-stats" id="totalGrid"></div>
+    </div>
+
+    <!-- ЭКРАН 3: КАЛЕНДАРЬ -->
+    <div id="tab-calendar" class="tab-content">
+        <div class="header"><h1>📅 Календарь</h1></div>
+        <div class="form-group">
+            <label>Дата праздника</label>
+            <input type="date" id="holidayDate">
+            <label style="margin-top:10px;">Название</label>
+            <input type="text" id="holidayName" placeholder="Например: Присяга">
+            <button onclick="addHoliday()">➕ Добавить</button>
+        </div>
+        <div id="holidayList"></div>
+    </div>
+
+    <!-- ЭКРАН 4: РАСКРАСКА -->
+    <div id="tab-color" class="tab-content">
+        <div class="header"><h1>🎨 Раскраска</h1></div>
+        <div class="form-group" style="display: flex; gap: 10px;">
+            <input type="file" id="imageLoader" accept="image/*" style="display:none;">
+            <button onclick="document.getElementById('imageLoader').click()" style="flex:1; background:#4CAF50;">🖼 Шаблон</button>
+            <button onclick="clearCanvas()" style="flex:1; background:#f44336;">🧹 Очистить</button>
+        </div>
+        <div class="brush-controls">
+            <input type="color" id="brushColor" value="#000000">
+            <input type="range" id="brushSize" min="2" max="30" value="5">
+        </div>
+        <div class="canvas-container">
+            <img id="bgImage">
+            <canvas id="drawingCanvas"></canvas>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 5: НАСТРОЙКИ -->
+    <div id="tab-settings" class="tab-content">
+        <div class="header"><h1>⚙️ Настройки</h1></div>
+        
+        <div class="form-group">
+            <label>Имя солдата</label>
+            <input type="text" id="setName">
+            
+            <label style="margin-top:10px;">Дата призыва</label>
+            <input type="date" id="setStart">
+            
+            <label style="margin-top:10px;">Дата дембеля</label>
+            <input type="date" id="setEnd">
+            
+            <label style="margin-top:10px;">Заставка (обои)</label>
+            <input type="file" id="setWallpaper" accept="image/*">
+            
+            <label style="margin-top:10px;">Акцентный цвет</label>
+            <select id="setAccent">
+                <option value="#5B8DEF">Синий</option>
+                <option value="#E91E63">Розовый</option>
+                <option value="#4CAF50">Зеленый</option>
+                <option value="#FF9800">Оранжевый</option>
+                <option value="#9C27B0">Фиолетовый</option>
+            </select>
+        </div>
+        <button onclick="saveSettings()" style="margin-top: 20px;">💾 Сохранить настройки</button>
+    </div>
+
+    <!-- НИЖНЕЕ МЕНЮ -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('main', this)"><div class="nav-icon">🏠</div>Главная</div>
+        <div class="nav-item" onclick="switchTab('timers', this)"><div class="nav-icon">⏱</div>Таймеры</div>
+        <div class="nav-item" onclick="switchTab('calendar', this)"><div class="nav-icon">📅</div>Календарь</div>
+        <div class="nav-item" onclick="switchTab('color', this)"><div class="nav-icon">🎨</div>Раскраска</div>
+        <div class="nav-item" onclick="switchTab('settings', this)"><div class="nav-icon">⚙️</div>Настройки</div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

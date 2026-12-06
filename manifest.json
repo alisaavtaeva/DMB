@@ -1,0 +1,16 @@
+{
+  "name": "Дембельский календарь",
+  "short_name": "Дембель",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1E1E2E",
+  "theme_color": "#1E1E2E",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2665/2665037.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
