@@ -22,37 +22,78 @@ const defaultSettings = {
 
 let settings = JSON.parse(localStorage.getItem('demobSettings')) || defaultSettings;
 
+// Состояния для интерактива
+let progressViewIndex = 0; // 0: linear, 1: circular, 2: heart
+let timerUnitIndex = 0;    // 0: days, 1: weeks, 2: months, 3: hours, 4: mins, 5: secs
+const timerUnits = [
+    { label: "дней осталось", divisor: 1000 * 60 * 60 * 24 },
+    { label: "недель осталось", divisor: 1000 * 60 * 60 * 24 * 7 },
+    { label: "месяцев осталось", divisor: 1000 * 60 * 60 * 24 * 30.4375 },
+    { label: "часов осталось", divisor: 1000 * 60 * 60 },
+    { label: "минут осталось", divisor: 1000 * 60 },
+    { label: "секунд осталось", divisor: 1000 }
+];
+
+// Календарь
+let currentCalendarDate = new Date(); 
+
 // --- ИНИЦИАЛИЗАЦИЯ ---
 function init() {
-    // Применяем тему
     document.documentElement.style.setProperty('--accent', settings.accent);
     if (settings.wallpaper) document.getElementById('bg-layer').style.backgroundImage = `url(${settings.wallpaper})`;
     
-    // Заполняем формы
     document.getElementById('setName').value = settings.name;
     document.getElementById('setStart').value = settings.start;
     document.getElementById('setEnd').value = settings.end;
     document.getElementById('setAccent').value = settings.accent;
     document.getElementById('uiName').innerText = settings.name;
     
-    buildTimerCards();
-    renderHolidays();
-    updateTimers();
+    // Устанавливаем текущий месяц календаря на сегодня (или на дату призыва, если сегодня раньше)
+    const now = new Date();
+    const start = new Date(settings.start);
+    if (now < start) currentCalendarDate = start;
+
+    updateAll();
+    renderCalendar();
     checkDailyNotification();
     
-    setInterval(updateTimers, 1000);
+    setInterval(updateAll, 1000);
 }
 
-// --- ЛОГИКА ТАБОВ ---
+// --- НАВИГАЦИЯ ---
 function switchTab(tabId, element) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
     document.getElementById('tab-' + tabId).classList.add('active');
     element.classList.add('active');
+    if(tabId === 'calendar') renderCalendar();
 }
 
-// --- ТАЙМЕРЫ ---
-function updateTimers() {
+// --- ИНТЕРАКТИВНЫЙ ТАЙМЕР ---
+function cycleTimerUnit() {
+    timerUnitIndex = (timerUnitIndex + 1) % timerUnits.length;
+    updateAll(); // Мгновенное обновление
+    // Анимация пульсации
+    const box = document.querySelector('.timer-value');
+    box.style.animation = 'none';
+    box.offsetHeight; /* trigger reflow */
+    box.style.animation = 'pop 0.3s';
+}
+
+// --- ИНТЕРАКТИВНЫЙ ПРОГРЕСС ---
+function cycleProgressView() {
+    document.querySelectorAll('.progress-view').forEach(el => el.classList.remove('active'));
+    progressViewIndex = (progressViewIndex + 1) % 3;
+    
+    if (progressViewIndex === 0) document.getElementById('view-linear').classList.add('active');
+    if (progressViewIndex === 1) document.getElementById('view-circular').classList.add('active');
+    if (progressViewIndex === 2) document.getElementById('view-heart').classList.add('active');
+    
+    updateAll(); // Мгновенный пересчет для нового вида
+}
+
+// --- ОБНОВЛЕНИЕ ВРЕМЕНИ ---
+function updateAll() {
     const now = new Date().getTime();
     const start = new Date(settings.start).getTime();
     const end = new Date(settings.end).getTime();
@@ -64,58 +105,83 @@ function updateTimers() {
     if (elapsed < 0) elapsed = 0;
     if (remaining < 0) remaining = 0;
 
-    const progress = Math.min((elapsed / total) * 100, 100);
+    let progress = Math.min((elapsed / total) * 100, 100);
+    if (isNaN(progress)) progress = 0;
 
-    // Главная
-    document.getElementById('uiDays').innerText = Math.ceil(remaining / (1000 * 60 * 60 * 24));
-    document.getElementById('uiProgress').style.width = progress + "%";
-    document.getElementById('uiPercent').innerText = progress.toFixed(2) + "% пройдено";
-    document.getElementById('uiHours').innerText = Math.floor(remaining / (1000 * 60 * 60));
-    document.getElementById('uiMinutes').innerText = Math.floor(remaining / (1000 * 60));
-    document.getElementById('uiSeconds').innerText = Math.floor(remaining / 1000);
-    document.getElementById('uiWeeks').innerText = Math.floor(remaining / (1000 * 60 * 60 * 24 * 7));
+    // 1. Обновление большого таймера
+    const unit = timerUnits[timerUnitIndex];
+    const val = Math.floor(remaining / unit.divisor);
+    document.getElementById('uiTimerValue').innerText = val.toLocaleString('ru-RU');
+    document.getElementById('uiTimerLabel').innerText = unit.label;
 
-    // Вкладка Таймеры
-    updateGrid('remainingGrid', remaining);
-    updateGrid('elapsedGrid', elapsed);
-    updateGrid('totalGrid', total, true);
+    // 2. Обновление линейного
+    document.getElementById('uiProgressBar').style.width = progress + "%";
+    document.getElementById('uiPercentText').innerText = progress.toFixed(1) + "%";
+
+    // 3. Обновление кругового
+    document.getElementById('uiCircularText').innerText = progress.toFixed(1) + "%";
+    // Используем conic-gradient для заливки
+    document.getElementById('uiCircularFill').style.background = 
+        `conic-gradient(var(--accent) ${progress}%, transparent ${progress}%)`;
+
+    // 4. Обновление сердечка
+    document.getElementById('uiHeartFill').style.strokeDashoffset = 100 - progress;
+    document.getElementById('uiHeartText').innerText = progress.toFixed(1) + "%";
 }
 
-function updateGrid(gridId, timeMs, isTotal = false) {
-    const grid = document.getElementById(gridId);
-    if (!grid) return;
-    
-    const sec = Math.floor(timeMs / 1000);
-    const min = Math.floor(timeMs / (1000 * 60));
-    const hrs = Math.floor(timeMs / (1000 * 60 * 60));
-    const days = Math.floor(timeMs / (1000 * 60 * 60 * 24));
-    const weeks = Math.floor(days / 7);
-    const months = Math.floor(days / 30.4375);
+// --- КАЛЕНДАРЬ ---
+function changeMonth(direction) {
+    currentCalendarDate.setMonth(currentCalendarDate.getMonth() + direction);
+    renderCalendar();
+}
 
-    const labels = isTotal ? 
-        ['Секунд', 'Минут', 'Часов', 'Дней', 'Недель', 'Месяцев'] : 
-        ['Секунд', 'Минут', 'Часов', 'Дней', 'Недель', 'Месяцев'];
+function renderCalendar() {
+    const year = currentCalendarDate.getFullYear();
+    const month = currentCalendarDate.getMonth();
+    
+    const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+    document.getElementById('calendarMonthYear').innerText = `${monthNames[month]} ${year}`;
+
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    
+    // В JS 0 - это Вс, 1 - Пн. Нам надо сдвинуть, чтобы Пн был 0
+    let startDayOfWeek = firstDay.getDay() - 1;
+    if (startDayOfWeek === -1) startDayOfWeek = 6; 
+
+    const grid = document.getElementById('calendarGrid');
+    grid.innerHTML = '';
+
+    // Пустые клетки перед началом месяца
+    for (let i = 0; i < startDayOfWeek; i++) {
+        grid.innerHTML += `<div class="calendar-day empty"></div>`;
+    }
+
+    const startMs = new Date(settings.start).setHours(0,0,0,0);
+    const endMs = new Date(settings.end).setHours(0,0,0,0);
+    const todayMs = new Date().setHours(0,0,0,0);
+
+    // Дни месяца
+    for (let d = 1; d <= daysInMonth; d++) {
+        const thisDate = new Date(year, month, d);
+        const thisMs = thisDate.getTime();
         
-    const values = [sec, min, hrs, days, weeks, months];
+        // Форматируем дату для сравнения с праздниками (YYYY-MM-DD)
+        const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        
+        const holiday = settings.holidays.find(h => h.date === dateStr);
+        
+        let classes = 'calendar-day';
+        if (thisMs === todayMs) classes += ' is-today';
+        if (holiday) classes += ' has-event';
+        if (thisMs < startMs || thisMs > endMs) classes += ' out-of-service';
 
-    if (grid.children.length === 0) {
-        for (let i = 0; i < 6; i++) {
-            grid.innerHTML += `<div class="stat-card"><div class="stat-value" id="${gridId}-${i}">0</div><div class="stat-label">${labels[i]}</div></div>`;
-        }
-    }
-    
-    for (let i = 0; i < 6; i++) {
-        document.getElementById(`${gridId}-${i}`).innerText = values[i].toLocaleString('ru-RU');
+        grid.innerHTML += `<div class="${classes}" title="${holiday ? holiday.name : ''}">${d}</div>`;
     }
 }
 
-function buildTimerCards() {
-    updateGrid('remainingGrid', 0);
-    updateGrid('elapsedGrid', 0);
-    updateGrid('totalGrid', 0, true);
-}
-
-// --- КАЛЕНДАРЬ (ПРАЗДНИКИ) ---
+// --- ДОБАВЛЕНИЕ ПРАЗДНИКА ---
 function addHoliday() {
     const date = document.getElementById('holidayDate').value;
     const name = document.getElementById('holidayName').value;
@@ -126,29 +192,8 @@ function addHoliday() {
     saveData();
     
     document.getElementById('holidayName').value = '';
-    renderHolidays();
-}
-
-function renderHolidays() {
-    const list = document.getElementById('holidayList');
-    list.innerHTML = '';
-    settings.holidays.forEach((h, index) => {
-        list.innerHTML += `
-            <div class="holiday-item">
-                <div class="holiday-info">
-                    <b>${new Date(h.date).toLocaleDateString('ru-RU')}</b>
-                    <span>${h.name}</span>
-                </div>
-                <button onclick="removeHoliday(${index})" style="width: auto; padding: 8px 12px; background: #f44336; font-size: 12px;">Удалить</button>
-            </div>
-        `;
-    });
-}
-
-function removeHoliday(index) {
-    settings.holidays.splice(index, 1);
-    saveData();
-    renderHolidays();
+    renderCalendar(); // Перерисовываем, чтобы появилось выделение
+    alert("Событие добавлено в календарь!");
 }
 
 // --- НАСТРОЙКИ ---
@@ -176,6 +221,9 @@ function finishSave() {
     document.documentElement.style.setProperty('--accent', settings.accent);
     document.getElementById('uiName').innerText = settings.name;
     if (settings.wallpaper) document.getElementById('bg-layer').style.backgroundImage = `url(${settings.wallpaper})`;
+    
+    updateAll();
+    renderCalendar();
     
     alert("Настройки сохранены!");
     switchTab('main', document.querySelector('.nav-item'));
@@ -252,36 +300,28 @@ canvas.addEventListener('touchstart', startDrawing, {passive: false});
 canvas.addEventListener('touchmove', draw, {passive: false});
 canvas.addEventListener('touchend', stopDrawing);
 
-// --- УВЕДОМЛЕНИЯ (МОТИВАЦИЯ) ---
+// --- УВЕДОМЛЕНИЯ ---
 function checkDailyNotification() {
     const today = new Date().toDateString();
     if (settings.lastNotifiedDate !== today) {
-        // Выбираем случайную фразу
         const phrase = settings.phrases[Math.floor(Math.random() * settings.phrases.length)];
-        
-        // Показываем на главном экране
         document.getElementById('uiPhrase').innerText = phrase;
         
-        // Пытаемся показать системное уведомление (работает если добавлено на экран Домой)
-        if ("Notification" in window) {
-            if (Notification.permission === "granted") {
-                new Notification("Дембельский календарь", { body: phrase });
-            } else if (Notification.permission !== "denied") {
-                Notification.requestPermission().then(permission => {
-                    if (permission === "granted") new Notification("Дембельский календарь", { body: phrase });
-                });
-            }
+        if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("Дембельский календарь", { body: phrase });
+        } else if ("Notification" in window && Notification.permission !== "denied") {
+            Notification.requestPermission().then(permission => {
+                if (permission === "granted") new Notification("Дембельский календарь", { body: phrase });
+            });
         }
-        
         settings.lastNotifiedDate = today;
         saveData();
     } else {
-        // Если уведомление уже было сегодня, просто ставим случайную фразу на главную
         document.getElementById('uiPhrase').innerText = settings.phrases[Math.floor(Math.random() * settings.phrases.length)];
     }
 }
 
-// Запуск при загрузке
+// Запуск
 window.onload = () => {
     init();
     setTimeout(resizeCanvas, 200);
