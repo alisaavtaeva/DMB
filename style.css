@@ -1,11 +1,11 @@
 :root {
     --accent: #5B8DEF;
     --bg: #1E1E2E;
-    --card: rgba(255,255,255,0.1);
+    --card: rgba(255,255,255,0.08);
     --text: #ffffff;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
 
 body { background: var(--bg); color: var(--text); padding-bottom: 80px; overflow-x: hidden; min-height: 100vh; }
 
@@ -14,43 +14,69 @@ body { background: var(--bg); color: var(--text); padding-bottom: 80px; overflow
 #overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(30, 30, 46, 0.85); z-index: -1; }
 
 .header { text-align: center; padding: 20px 10px 10px; }
-.header h1 { font-size: 24px; color: var(--text); margin-bottom: 5px; }
-.phrase { font-size: 14px; color: var(--accent); font-style: italic; opacity: 0.9; }
+.header h1 { font-size: 24px; color: var(--text); margin-bottom: 5px; animation: fadeInDown 0.6s; }
+.phrase { font-size: 14px; color: var(--accent); font-style: italic; opacity: 0.9; transition: opacity 0.3s; }
 
 /* Главный экран */
-.main-screen { display: flex; flex-direction: column; align-items: center; padding: 20px; text-align: center; }
-.days-big { font-size: 110px; font-weight: 800; color: var(--accent); line-height: 0.9; letter-spacing: -2px; }
-.days-label { font-size: 18px; opacity: 0.8; margin-bottom: 25px; font-weight: 500; }
+.timer-box { 
+    margin: 30px auto; text-align: center; padding: 20px; cursor: pointer; 
+    transition: transform 0.1s; 
+}
+.timer-box:active { transform: scale(0.95); }
+.timer-value { font-size: 90px; font-weight: 800; color: var(--accent); line-height: 0.9; letter-spacing: -2px; text-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+.timer-label { font-size: 18px; opacity: 0.8; font-weight: 500; margin-top: 5px; }
+.tap-hint { font-size: 11px; opacity: 0.4; margin-top: 10px; text-transform: uppercase; letter-spacing: 1px; }
 
-.progress-container { width: 90%; background: rgba(0,0,0,0.5); border-radius: 20px; height: 16px; margin-bottom: 10px; overflow: hidden; }
-.progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.5s; border-radius: 20px; }
-.percent-text { font-size: 14px; font-weight: bold; margin-bottom: 25px; }
+/* Прогресс */
+.progress-area { display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; padding: 20px; transition: transform 0.1s; }
+.progress-area:active { transform: scale(0.98); }
+.progress-view { display: none; width: 100%; flex-direction: column; align-items: center; animation: fadeIn 0.4s; }
+.progress-view.active { display: flex; }
 
-.grid-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 400px; }
-.stat-card { background: var(--card); padding: 15px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); }
-.stat-value { font-size: 26px; font-weight: 700; color: var(--accent); margin-bottom: 5px; }
-.stat-label { font-size: 11px; opacity: 0.6; text-transform: uppercase; letter-spacing: 1px; }
+/* 1. Линейный */
+.progress-container { width: 85%; background: rgba(0,0,0,0.4); border-radius: 20px; height: 16px; margin-bottom: 15px; overflow: hidden; box-shadow: inset 0 2px 5px rgba(0,0,0,0.2); }
+.progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.5s ease-out; border-radius: 20px; }
+.percent-text { font-size: 18px; font-weight: bold; color: var(--accent); }
 
-.section-title { font-size: 16px; margin: 20px 15px 10px; opacity: 0.8; }
+/* 2. Круговая */
+.circular-chart { position: relative; width: 180px; height: 180px; border-radius: 50%; background: rgba(0,0,0,0.3); display: flex; justify-content: center; align-items: center; margin-bottom: 15px; transition: background 0.5s; }
+.circular-fill { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; background: conic-gradient(var(--accent) 0%, var(--accent) 0%, transparent 0%); transition: background 0.5s; }
+.circular-inner { position: relative; width: 150px; height: 150px; border-radius: 50%; background: var(--bg); display: flex; justify-content: center; align-items: center; font-size: 28px; font-weight: bold; color: var(--accent); z-index: 2; }
 
-/* Контент вкладок */
+/* 3. Сердечко */
+.heart-svg { width: 180px; height: 180px; margin-bottom: 10px; filter: drop-shadow(0 5px 15px rgba(233, 30, 99, 0.3)); }
+.heart-bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 1.5; }
+.heart-fill { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 0.5s ease-out; }
+
+/* Анимации */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+/* Календарь */
+.calendar-header { display: flex; justify-content: space-between; align-items: center; padding: 0 15px; margin-bottom: 15px; }
+.calendar-header h2 { font-size: 20px; }
+.nav-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--card); color: white; font-size: 18px; display: flex; justify-content: center; align-items: center; border: none; cursor: pointer; }
+.nav-btn:active { background: var(--accent); }
+
+.calendar-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px; opacity: 0.6; margin-bottom: 10px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 0 10px; }
+.calendar-day { aspect-ratio: 1; display: flex; justify-content: center; align-items: center; border-radius: 10px; font-size: 15px; background: transparent; position: relative; }
+.calendar-day.empty { opacity: 0; pointer-events: none; }
+.calendar-day.is-today { border: 2px solid var(--accent); color: var(--accent); font-weight: bold; }
+.calendar-day.has-event { background: var(--accent); color: white; font-weight: bold; box-shadow: 0 4px 10px rgba(91, 141, 239, 0.4); }
+.calendar-day.has-event::after { content: ''; position: absolute; bottom: 3px; width: 4px; height: 4px; background: white; border-radius: 50%; }
+.calendar-day.out-of-service { opacity: 0.3; }
+
+/* Формы и остальное */
 .tab-content { display: none; padding: 0 15px; }
 .tab-content.active { display: block; animation: fadeIn 0.3s; }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
-/* Формы */
 .form-group { background: var(--card); padding: 15px; border-radius: 15px; margin-bottom: 15px; }
 .form-group label { display: block; font-size: 13px; opacity: 0.7; margin-bottom: 5px; }
 input[type="text"], input[type="date"], select { width: 100%; padding: 12px; border-radius: 10px; border: none; background: rgba(0,0,0,0.3); color: white; font-size: 16px; outline: none; }
 input[type="color"] { width: 50px; height: 40px; padding: 0; border: none; border-radius: 8px; background: transparent; }
-
 button { width: 100%; padding: 15px; border-radius: 12px; border: none; background: var(--accent); color: white; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.1s; }
 button:active { transform: scale(0.97); }
-
-/* Календарь */
-.holiday-item { background: var(--card); padding: 15px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--accent); }
-.holiday-info b { font-size: 16px; display: block; margin-bottom: 3px; }
-.holiday-info span { font-size: 13px; opacity: 0.7; }
 
 /* Раскраска */
 .brush-controls { display: flex; gap: 10px; align-items: center; margin-bottom: 15px; background: var(--card); padding: 10px; border-radius: 12px; }
@@ -61,6 +87,7 @@ button:active { transform: scale(0.97); }
 
 /* Нижнее меню */
 .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(20, 20, 30, 0.95); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); display: flex; justify-content: space-around; padding: 10px 5px 25px 5px; z-index: 100; border-top: 1px solid rgba(255,255,255,0.05); }
-.nav-item { display: flex; flex-direction: column; align-items: center; font-size: 10px; opacity: 0.5; cursor: pointer; color: white; width: 20%; transition: opacity 0.2s; }
+.nav-item { display: flex; flex-direction: column; align-items: center; font-size: 10px; opacity: 0.5; cursor: pointer; color: white; width: 25%; transition: opacity 0.2s, transform 0.2s; }
+.nav-item:active { transform: scale(0.9); }
 .nav-item.active { opacity: 1; color: var(--accent); }
 .nav-icon { font-size: 22px; margin-bottom: 5px; }
