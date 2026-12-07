@@ -1,4 +1,5 @@
-const CACHE_NAME = 'demob-cache-v1';
+// Обязательно поменяйте версию на v2, иначе iPhone может загрузить старые файлы из кэша!
+const CACHE_NAME = 'demob-cache-v2';
 const urlsToCache = [
   './',
   './index.html',
@@ -8,9 +9,24 @@ const urlsToCache = [
 ];
 
 self.addEventListener('install', event => {
+  self.skipWaiting(); // Принудительно активируем новый Service Worker
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll(urlsToCache))
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(cacheNames => {
+      return Promise.all(
+        cacheNames.map(cacheName => {
+          if (cacheName !== CACHE_NAME) {
+            return caches.delete(cacheName); // Удаляем старый кэш
+          }
+        })
+      );
+    })
   );
 });
 
